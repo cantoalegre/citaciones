@@ -1,0 +1,652 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<title>Panel Coros · Cantoalegre</title>
+<meta name="robots" content="noindex, nofollow">
+<meta name="referrer" content="no-referrer">
+<link rel="manifest" href="manifest-panel.json">
+<link rel="icon" type="image/png" href="panel-192.png">
+<link rel="apple-touch-icon" href="panel-apple-touch-icon.png">
+<meta name="theme-color" content="#004059">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Panel Coros">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<link href="https://fonts.googleapis.com/css2?family=Cabin:wght@400;600;700&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --azul: #3779BD; --azul-osc: #2E6AA8; --petroleo: #004059; --amarillo: #FFEB4C; --naranja: #FF5800; --turquesa: #5BD6D6;
+    --fondo: #F4F5EE; --blanco: #FFFFFF; --texto2: #3F5A66; --linea: #DDE2D6; --suave: #F8F9F4;
+    --ok-bg: #EEF6D6; --ok: #3B5000; --pend-bg: #FFF0C2; --pend: #6B4A00; --gris-bg: #ECEDE6; --gris: #3F4A4F;
+    --mal-bg: #FDE3DA; --mal: #8C2A00; --conc-bg: #FFE3D3; --conc: #A63A00; --ens-bg: #DDF4F8;
+  }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; background: var(--fondo); color: var(--petroleo); font-family: 'Cabin', 'Trebuchet MS', sans-serif; font-size: 16px; line-height: 1.4; }
+  button, input, select, textarea { font: inherit; color: inherit; }
+  .top { background: var(--petroleo); color: #fff; padding: 14px 16px; display: flex; align-items: center; gap: 12px; position: sticky; top: 0; z-index: 5; }
+  .top b { font-size: 17px; } .top .modo { margin-left: auto; font-size: 13px; font-weight: 700; border-radius: 999px; padding: 4px 10px; }
+  .modo.prueba { background: var(--amarillo); color: var(--petroleo); } .modo.real { background: var(--ok-bg); color: var(--ok); }
+  .wrap { max-width: 860px; margin: 0 auto; padding: 14px 14px 110px; }
+  nav.tabs { position: fixed; bottom: 0; left: 0; right: 0; background: #fff; border-top: 1px solid var(--linea); display: grid; grid-template-columns: repeat(4, 1fr);
+    padding: 6px 6px calc(8px + env(safe-area-inset-bottom, 0px)); z-index: 6; }
+  nav.tabs button { min-height: 52px; border: 0; background: transparent; font-size: 14px; font-weight: 600; color: var(--texto2); border-radius: 12px; cursor: pointer; }
+  nav.tabs button[aria-current="page"] { color: var(--azul-osc); background: var(--ens-bg); font-weight: 700; }
+  h1 { font-size: 24px; margin: 6px 0 12px; } h2 { font-size: 19px; margin: 18px 0 10px; } h3 { font-size: 16px; margin: 14px 0 8px; }
+  .fila { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+  .entre { justify-content: space-between; }
+  .btn { min-height: 44px; border-radius: 12px; border: 2px solid var(--azul); background: #fff; color: var(--azul-osc); font-weight: 700; padding: 0 16px; cursor: pointer; }
+  .btn.pri { background: var(--azul); color: #fff; } .btn.peq { min-height: 38px; padding: 0 12px; font-size: 14px; }
+  .btn.amarillo { background: var(--amarillo); border-color: var(--amarillo); color: var(--petroleo); }
+  .btn.texto { border: 0; background: transparent; text-decoration: underline; padding: 0 6px; }
+  .btn:disabled { opacity: .5; cursor: wait; }
+  .chips { display: flex; gap: 6px; overflow-x: auto; padding-bottom: 4px; }
+  .chip { min-height: 38px; border-radius: 999px; border: 2px solid var(--linea); background: #fff; padding: 0 14px; font-size: 14px; font-weight: 600; white-space: nowrap; cursor: pointer; }
+  .chip[aria-pressed="true"] { background: var(--petroleo); border-color: var(--petroleo); color: #fff; }
+  .lista { background: #fff; border-radius: 16px; overflow: hidden; }
+  .item { display: flex; gap: 12px; align-items: center; padding: 12px; border-bottom: 1px solid var(--linea); background: #fff; width: 100%; border-left: 0; border-right: 0; border-top: 0; text-align: left; cursor: pointer; }
+  .item:last-child { border-bottom: 0; }
+  .dia { width: 54px; height: 58px; border-radius: 12px; display: flex; flex-direction: column; align-items: center; justify-content: center; flex-shrink: 0; }
+  .dia.c { background: var(--conc-bg); color: var(--conc); } .dia.e { background: var(--ens-bg); color: var(--petroleo); }
+  .dia small { font-size: 11px; font-weight: 700; } .dia b { font-size: 22px; line-height: 1; }
+  .grow { flex: 1; min-width: 0; }
+  .nom { font-weight: 700; } .sub { font-size: 14px; color: var(--texto2); }
+  .pill { display: inline-block; border-radius: 999px; padding: 2px 9px; font-size: 12px; font-weight: 700; white-space: nowrap; }
+  .p-ok { background: var(--ok-bg); color: var(--ok); } .p-pend { background: var(--pend-bg); color: var(--pend); } .p-no { background: var(--gris-bg); color: var(--gris); }
+  .p-mal { background: var(--mal-bg); color: var(--mal); } .p-azul { background: var(--ens-bg); color: var(--petroleo); } .p-borr { background: var(--gris-bg); color: var(--gris); }
+  .card { background: #fff; border-radius: 16px; padding: 14px; margin-bottom: 12px; }
+  .stats { display: grid; grid-template-columns: repeat(auto-fit, minmax(96px, 1fr)); gap: 8px; }
+  .stat { background: var(--suave); border-radius: 12px; padding: 10px; } .stat b { display: block; font-size: 22px; } .stat span { font-size: 13px; color: var(--texto2); }
+  .subtabs { display: flex; gap: 4px; background: #fff; border-radius: 14px; padding: 4px; margin: 10px 0 12px; }
+  .subtabs button { flex: 1; min-height: 42px; border: 0; border-radius: 10px; background: transparent; font-weight: 600; color: var(--texto2); cursor: pointer; }
+  .subtabs button[aria-current="true"] { background: var(--petroleo); color: #fff; }
+  label.campo { display: flex; flex-direction: column; gap: 4px; font-size: 14px; font-weight: 600; color: var(--texto2); }
+  input[type=text], input[type=email], input[type=date], input[type=time], input[type=number], input[type=search], select, textarea {
+    min-height: 46px; border: 2px solid var(--linea); border-radius: 12px; padding: 8px 12px; background: #fff; color: var(--petroleo); font-size: 16px; width: 100%; }
+  textarea { min-height: 84px; resize: vertical; }
+  input:focus, select:focus, textarea:focus { border-color: var(--azul); outline: none; }
+  .grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+  .grid .full { grid-column: 1 / -1; }
+  @media (max-width: 560px) { .grid { grid-template-columns: 1fr; } }
+  .pc { display: flex; gap: 6px; align-items: center; font-size: 13px; font-weight: 600; color: var(--pend); min-height: 32px; }
+  .pc input { width: 20px; height: 20px; }
+  fieldset { border: 0; padding: 0; margin: 0; }
+  .sel { display: flex; gap: 12px; align-items: center; padding: 10px 12px; border-bottom: 1px solid var(--linea); min-height: 58px; cursor: pointer; }
+  .sel:last-child { border-bottom: 0; }
+  .sel input { width: 26px; height: 26px; flex-shrink: 0; accent-color: var(--azul); }
+  .sel.on { background: #F2F8FD; }
+  .barra { position: fixed; left: 0; right: 0; bottom: calc(66px + env(safe-area-inset-bottom, 0px)); z-index: 6; padding: 0 12px; }
+  .barra .in { max-width: 860px; margin: 0 auto; background: var(--petroleo); color: #fff; border-radius: 16px; padding: 10px 12px; display: flex; gap: 10px; align-items: center; }
+  .barra .in .btn { border-color: var(--amarillo); }
+  .asis { display: flex; gap: 6px; }
+  .asis button { min-height: 44px; min-width: 88px; border-radius: 12px; border: 2px solid var(--linea); background: #fff; font-weight: 700; font-size: 14px; cursor: pointer; }
+  .asis button.on-si { background: var(--ok-bg); border-color: var(--ok); color: var(--ok); }
+  .asis button.on-no { background: var(--mal-bg); border-color: var(--mal); color: var(--mal); }
+  .fila-asis { display: flex; gap: 10px; align-items: center; padding: 10px 12px; border-bottom: 1px solid var(--linea); flex-wrap: wrap; }
+  .nota-aus { font-size: 13px; font-weight: 600; color: var(--pend); margin-top: 2px; }
+  .nota-choque { font-size: 13px; font-weight: 700; color: var(--mal); margin-top: 2px; }
+  .aviso { border-radius: 14px; padding: 12px 14px; margin-bottom: 12px; }
+  .aviso.am { background: var(--pend-bg); color: var(--pend); } .aviso.az { background: var(--ens-bg); } .aviso.ok { background: var(--ok-bg); color: var(--ok); }
+  .modal-bg { position: fixed; inset: 0; background: rgba(0,40,56,.45); z-index: 20; display: flex; align-items: flex-end; justify-content: center; }
+  .modal { background: #fff; width: 100%; max-width: 560px; max-height: 88vh; overflow: auto; border-radius: 20px 20px 0 0; padding: 18px 16px calc(18px + env(safe-area-inset-bottom, 0px)); }
+  @media (min-width: 700px) { .modal-bg { align-items: center; } .modal { border-radius: 20px; } }
+  .toast { position: fixed; left: 50%; top: 70px; transform: translateX(-50%); background: var(--petroleo); color: #fff; padding: 12px 18px; border-radius: 14px; font-weight: 600; z-index: 30; max-width: 92vw; }
+  .toast.mal { background: var(--mal); }
+  .vacio { padding: 24px; text-align: center; color: var(--texto2); }
+  table.t { width: 100%; border-collapse: collapse; font-size: 14px; background: #fff; }
+  table.t th, table.t td { text-align: left; padding: 8px; border-bottom: 1px solid var(--linea); }
+  table.t th { color: var(--texto2); font-weight: 700; }
+  .scroll { overflow-x: auto; border-radius: 14px; }
+  :focus-visible { outline: 3px solid var(--naranja); outline-offset: 2px; }
+</style>
+</head>
+<body>
+<div class="top"><b>Citaciones</b><span id="temporada" class="sub" style="color:#cfe"></span><span id="modo" class="modo"></span></div>
+<div class="wrap" id="app"><div class="vacio">Cargando…</div></div>
+<nav class="tabs" id="tabs" hidden>
+  <button data-nav="eventos">Eventos</button><button data-nav="ninos">Niños</button><button data-nav="reportes">Reportes</button><button data-nav="ajustes">Ajustes</button>
+</nav>
+<div id="toast" class="toast" hidden></div>
+<div id="modal"></div>
+
+<script>
+// Dirección de la aplicación de Apps Script (la misma de Config › URL de la página, termina en /exec).
+var API_URL = 'https://script.google.com/macros/s/AKfycbzpUuugwA1uB-4z7ldCX5fYAjinSyelxdJ7R7cItHzl1J7Tn5MYb_y4lptOQU_cQZ6T/exec';
+var KEY = (new URLSearchParams(location.search).get('admin') || '').replace(/[^a-f0-9]/gi, '');
+// Recordar la clave para cuando se abra desde el ícono instalado.
+try {
+  if (KEY) localStorage.setItem('cantoalegre_panel', KEY);
+  else KEY = (localStorage.getItem('cantoalegre_panel') || '').replace(/[^a-f0-9]/gi, '');
+} catch (err) { /* sin almacenamiento */ }
+var B = null;              // datos base
+var V = { vista: 'eventos', filtroEv: 'proximos', ev: null, sub: 'datos', sel: null, selOrig: null, q: '', grupo: '', soloSel: false,
+          filtroAsis: 'confirmados', qN: '', grupoN: '', filtroN: '' };
+
+// ---------- utilidades ----------
+function esc(s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]; }); }
+function $(s) { return document.querySelector(s); }
+function toast(m, mal) { var t = $('#toast'); t.textContent = m; t.className = 'toast' + (mal ? ' mal' : ''); t.hidden = false; clearTimeout(t._h); t._h = setTimeout(function () { t.hidden = true; }, mal ? 6000 : 3000); }
+function call(fn) {
+  var args = Array.prototype.slice.call(arguments, 1);
+  return new Promise(function (ok, ko) {
+    if (API_URL) {
+      // Página externa: llama al servidor sin cookies de Google (no le afecta tener varias cuentas abiertas).
+      fetch(API_URL, { method: 'POST', credentials: 'omit', redirect: 'follow', headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+        body: JSON.stringify({ action: 'admin', key: KEY, fn: fn, args: args }) })
+        .then(function (r) { return r.json(); })
+        .then(function (j) { j.ok ? ok(j.data) : ko(new Error(j.error)); })
+        .catch(function () { ko(new Error('No hubo conexión. Revisa el internet e intenta de nuevo.')); });
+      return;
+    }
+    var r = google.script.run.withSuccessHandler(ok).withFailureHandler(function (e) { ko(e); });
+    r[fn].apply(r, [KEY].concat(args));
+  });
+}
+function fail(e) { toast(e && e.message ? e.message : String(e), true); }
+function norm(s) { return String(s || '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, ''); }
+function dia(f) {
+  if (!f) return { d: '?', w: 'sin fecha' };
+  var p = f.split('-').map(Number), dt = new Date(p[0], p[1] - 1, p[2]);
+  return { d: p[2], w: ['dom', 'lun', 'mar', 'mié', 'jue', 'vie', 'sáb'][dt.getDay()] + ' ' + ['ene', 'feb', 'mar', 'abr', 'may', 'jun', 'jul', 'ago', 'sep', 'oct', 'nov', 'dic'][p[1] - 1] };
+}
+function h12(t) { if (!t) return ''; var p = t.split(':').map(Number); if (p[0] === 12 && p[1] === 0) return '12:00 m.'; return (p[0] % 12 || 12) + ':' + (p[1] < 10 ? '0' : '') + p[1] + (p[0] < 12 ? ' a.m.' : ' p.m.'); }
+function gruposActivos() { return B.grupos.filter(function (g) { return g.activo; }); }
+function kid(id) { return B.kids.filter(function (k) { return k.id === id; })[0]; }
+function infoPill(e) {
+  var c = e.estadoInfo === 'Confirmada' ? 'p-ok' : (e.estadoInfo === 'Parcial' ? 'p-pend' : 'p-mal');
+  return '<span class="pill ' + c + '">Info ' + esc(e.estadoInfo.toLowerCase()) + '</span>';
+}
+function respPill(r) { return r === 'Confirmó' ? '<span class="pill p-ok">Confirmó</span>' : (r === 'No puede' ? '<span class="pill p-no">No puede</span>' : '<span class="pill p-pend">Sin respuesta</span>'); }
+function modal(html) { $('#modal').innerHTML = '<div class="modal-bg" data-cerrar-fondo><div class="modal" role="dialog" aria-modal="true">' + html + '</div></div>'; }
+function cerrarModal() { $('#modal').innerHTML = ''; }
+
+function boot(then) {
+  call('adminBootstrap').then(function (d) {
+    B = d;
+    $('#temporada').textContent = d.temporada;
+    var m = $('#modo'); m.textContent = d.modoCorreos === 'Real' ? 'Correos reales' : 'Correos en prueba'; m.className = 'modo ' + (d.modoCorreos === 'Real' ? 'real' : 'prueba');
+    $('#tabs').hidden = false;
+    (then || render)();
+  }).catch(function (e) { $('#app').innerHTML = '<div class="card"><b>No se pudo abrir el panel.</b><p>' + esc(e.message) + '</p></div>'; });
+}
+
+function render() {
+  document.querySelectorAll('nav.tabs button').forEach(function (b) { b.setAttribute('aria-current', b.dataset.nav === (V.vista === 'evento' ? 'eventos' : V.vista === 'nino' ? 'ninos' : V.vista) ? 'page' : 'false'); });
+  var f = { eventos: vEventos, evento: vEvento, ninos: vNinos, nino: vNino, reportes: vReportes, ajustes: vAjustes }[V.vista];
+  f();
+}
+
+// ---------- EVENTOS ----------
+function vEventos() {
+  var hoy = B.hoy;
+  var evs = B.eventos.slice().sort(function (a, b) { return (a.fecha || '9999') < (b.fecha || '9999') ? -1 : 1; });
+  var filtros = { proximos: function (e) { return !e.fecha || (e.fechaFin || e.fecha) >= hoy; }, pendientes: function (e) { return e.estadoInfo !== 'Confirmada' && (!e.fecha || e.fecha >= hoy); },
+    pasados: function (e) { return e.fecha && (e.fechaFin || e.fecha) < hoy; }, todos: function () { return true; } };
+  var list = evs.filter(filtros[V.filtroEv]);
+  if (V.filtroEv === 'pasados') list.reverse();
+  var h = '<div class="fila entre"><h1>Eventos</h1><button class="btn pri" data-act="nuevo-evento">+ Nuevo evento</button></div>';
+  h += '<div class="chips">' + [['proximos', 'Próximos'], ['pendientes', 'Con info pendiente'], ['pasados', 'Pasados'], ['todos', 'Todos']].map(function (x) {
+    return '<button class="chip" data-filtro-ev="' + x[0] + '" aria-pressed="' + (V.filtroEv === x[0]) + '">' + x[1] + '</button>'; }).join('') + '</div><div style="height:10px"></div>';
+  if (!list.length) h += '<div class="card vacio">No hay eventos aquí. Crea uno con «Nuevo evento».</div>';
+  else h += '<div class="lista">' + list.map(function (e) {
+    var d = dia(e.fecha), c = e.counts;
+    return '<button class="item" data-abrir-ev="' + esc(e.id) + '"><span class="dia ' + (e.tipo === 'Concierto' ? 'c' : 'e') + '"><small>' + esc(d.w) + '</small><b>' + esc(d.d) + '</b></span>' +
+      '<span class="grow"><span class="sub">' + esc(e.tipo) + (e.formato ? ' · ' + esc(e.formato) : '') + '</span><div class="nom">' + esc(e.nombre) + '</div>' +
+      '<div class="fila" style="margin-top:4px">' + (e.publicado ? '' : '<span class="pill p-borr">Borrador</span>') + infoPill(e) +
+      '<span class="pill p-azul">' + c.convocados + ' convocados</span>' + (c.confirmados ? '<span class="pill p-ok">' + c.confirmados + (c.confirmados === 1 ? ' confirmó' : ' confirmaron') + '</span>' : '') +
+      ((B.choques || {})[e.id] ? '<span class="pill p-mal">⚠ ' + B.choques[e.id] + (B.choques[e.id] === 1 ? ' choque' : ' choques') + ' de horario</span>' : '') + (c.pendientes ? '<span class="pill p-pend">' + c.pendientes + ' sin respuesta</span>' : '') + (c.sinInvitacion && e.publicado ? '<span class="pill p-mal">' + c.sinInvitacion + ' sin invitación</span>' : '') + (c.sinCorreo ? '<span class="pill p-no">' + c.sinCorreo + ' sin correo</span>' : '') + '</div></span></button>';
+  }).join('') + '</div>';
+  $('#app').innerHTML = h;
+}
+
+function abrirEvento(id, sub) {
+  V.vista = 'evento'; V.sub = sub || 'datos'; V.sel = null; V.q = ''; V.grupo = ''; V.soloSel = false;
+  if (!id) { V.ev = { evento: { id: '', tipo: 'Concierto', estado: 'Borrador', estadoInfo: 'Pendiente', porConfirmar: [] }, convocatorias: [] }; render(); return; }
+  $('#app').innerHTML = '<div class="vacio">Abriendo evento…</div>';
+  call('adminGetEvent', id).then(function (d) {
+    V.ev = d;
+    var hoy = B.hoy;
+    if (!sub && d.evento.fecha === hoy) V.sub = 'asistencia';
+    render();
+  }).catch(fail);
+}
+
+function vEvento() {
+  var d = V.ev, e = d.evento;
+  var activos = d.convocatorias.filter(function (c) { return c.estado === 'Convocado'; });
+  var sinCorreoK = function (c) { var k = kid(c.ninoId); return k && k.sinCorreo; };
+  var sinInv = activos.filter(function (c) { return !c.invitacion && !sinCorreoK(c); }).length;
+  var sinCorreoN = activos.filter(function (c) { return !c.invitacion && sinCorreoK(c); }).length;
+  var h = '<button class="btn texto" data-nav="eventos">‹ Eventos</button>';
+  h += '<h1>' + (e.id ? esc(e.nombre) : 'Nuevo evento') + '</h1>';
+  if (e.id) {
+    h += '<div class="fila" style="margin-bottom:6px">' + (e.publicado ? '<span class="pill p-ok">Publicado</span>' : '<span class="pill p-borr">Borrador: las familias no lo ven</span>') + infoPill(e) +
+      '<span class="sub">' + esc(e.fecha ? e.fechaLarga : 'sin fecha') + '</span></div>';
+    if (e.publicado && sinInv) h += '<div class="aviso am fila entre"><span><b>' + sinInv + ' convocados</b> aún no han recibido la invitación.</span><button class="btn pri peq" data-act="invitar">Enviar convocatorias</button></div>';
+    if (sinCorreoN) h += '<div class="aviso az">' + sinCorreoN + ' convocados no tienen correo registrado: no recibirán la invitación hasta que completes su correo en Niños. Mientras tanto, avísales por WhatsApp.</div>';
+    h += '<div class="subtabs">' + [['datos', 'Datos'], ['elenco', 'Elenco (' + activos.length + ')'], ['asistencia', 'Asistencia']].map(function (x) {
+      return '<button data-sub="' + x[0] + '" aria-current="' + (V.sub === x[0]) + '">' + x[1] + '</button>'; }).join('') + '</div>';
+  }
+  var invitados = activos.filter(function (c) { return c.invitacion; }).length;
+  if (e.id && V.sub === 'datos' && e.publicado && invitados) h += '<div class="fila" style="margin-bottom:10px"><button class="btn peq" data-act="avisar-manual">Avisar un cambio a las ' + invitados + ' familias invitadas</button></div>';
+  if (!e.id || V.sub === 'datos') h += formEvento(e);
+  else if (V.sub === 'elenco') h += elenco(d);
+  else h += asistencia(d);
+  $('#app').innerHTML = h;
+  if (V.sub === 'elenco') barraElenco();
+}
+
+var PC = [['fecha', 'Fecha'], ['horaLlegada', 'Hora de llegada'], ['lugarLlegada', 'Lugar de llegada'], ['horaInicio', 'Hora de la función'], ['horaRecogida', 'Hora de recogida'], ['lugar', 'Lugar del evento']];
+function pcBox(k, e) { return '<label class="pc"><input type="checkbox" name="pc" value="' + k + '"' + ((e.porConfirmar || []).indexOf(k) > -1 ? ' checked' : '') + '> por confirmar</label>'; }
+
+function formEvento(e) {
+  var f = function (k, label, type, extra) {
+    return '<label class="campo">' + label + '<input type="' + (type || 'text') + '" name="' + k + '" value="' + esc(e[k] || '') + '"' + (extra || '') + '></label>';
+  };
+  var conciertos = B.eventos.filter(function (x) { return x.tipo === 'Concierto' && x.id !== e.id; });
+  var formatos = B.formatos.filter(function (x) { return x.activo || x.nombre === e.formato; });
+  var h = '<form id="fev" class="card" novalidate><div class="grid">';
+  h += '<label class="campo">Tipo<select name="tipo"><option' + (e.tipo === 'Concierto' ? ' selected' : '') + '>Concierto</option><option' + (e.tipo === 'Ensayo' ? ' selected' : '') + '>Ensayo</option></select></label>';
+  h += '<label class="campo">Visible para las familias<select name="estado"><option value="Borrador"' + (e.estado !== 'Publicado' ? ' selected' : '') + '>No, borrador</option><option value="Publicado"' + (e.estado === 'Publicado' ? ' selected' : '') + '>Sí, publicado</option></select></label>';
+  h += '<div class="full">' + f('nombre', 'Nombre del evento', 'text', ' required placeholder="Ej.: Novena Teatro El Tesoro"') + '</div>';
+  h += '<label class="campo">Formato artístico<select name="formato"><option value="">Sin definir</option>' + formatos.map(function (x) { return '<option' + (x.nombre === e.formato ? ' selected' : '') + '>' + esc(x.nombre) + '</option>'; }).join('') + '</select></label>';
+  h += '<label class="campo">Concierto relacionado (para ensayos)<select name="relacionado"><option value="">Ninguno</option>' + conciertos.map(function (x) { return '<option value="' + esc(x.id) + '"' + (x.id === e.relacionado ? ' selected' : '') + '>' + esc(x.nombre + (x.fecha ? ' · ' + x.fecha : '')) + '</option>'; }).join('') + '</select></label>';
+  h += '<div class="full">' + f('serie', 'Serie o recorrido (opcional, para agrupar conciertos con el mismo elenco)', 'text', ' placeholder="Ej.: Caravana 2026"') + '</div>';
+  h += '<div>' + f('fecha', 'Fecha', 'date') + pcBox('fecha', e) + '</div>';
+  h += '<div>' + f('fechaFin', 'Fecha de regreso (solo viajes de varios días)', 'date') + '</div>';
+  h += '<div>' + f('horaLlegada', 'Hora de llegada', 'time') + pcBox('horaLlegada', e) + '</div>';
+  h += '<div>' + f('lugarLlegada', 'Lugar de llegada', 'text', ' placeholder="Ej.: Sede Cantoalegre"') + pcBox('lugarLlegada', e) + '</div>';
+  h += '<div>' + f('horaInicio', e.tipo === 'Ensayo' ? 'Hora de inicio' : 'Hora de la función', 'time') + pcBox('horaInicio', e) + '</div>';
+  h += '<div>' + f('horasFuncion', 'Otras funciones (opcional)', 'text', ' placeholder="Ej.: 7:30 p.m. y 9:00 p.m."') + '</div>';
+  h += '<div>' + f('horaRecogida', 'Hora de recogida', 'time') + pcBox('horaRecogida', e) + '</div>';
+  h += '<div>' + f('lugarRecogida', 'Lugar de recogida') + '</div>';
+  h += '<div>' + f('lugar', 'Lugar del evento') + pcBox('lugar', e) + '</div>';
+  h += '<div>' + f('horaFin', 'Hora de finalización (opcional)', 'time') + '</div>';
+  h += '<div class="full">' + f('direccion', 'Dirección') + '</div>';
+  h += '<div class="full">' + f('maps', 'Enlace de Google Maps (opcional)', 'text', ' inputmode="url"') + '</div>';
+  h += '<div class="full">' + f('vestuario', 'Vestuario') + '</div>';
+  h += '<label class="campo full">Qué llevar (uno por línea)<textarea name="queLlevar">' + esc((e.queLlevar || '').split(/;\s*/).filter(String).join('\n')) + '</textarea></label>';
+  h += '<label class="campo full">Información para las familias<textarea name="info">' + esc(e.info || '') + '</textarea></label>';
+  h += '<label class="campo full">¿La información está confirmada?<select name="estadoInfo">' + ['Pendiente', 'Parcial', 'Confirmada'].map(function (x) { return '<option' + (x === e.estadoInfo ? ' selected' : '') + '>' + x + '</option>'; }).join('') + '</select></label>';
+  h += '</div><div class="fila" style="margin-top:14px"><button type="submit" class="btn pri" id="guardar-ev">Guardar</button>' + (e.id ? '<button type="button" class="btn" data-act="duplicar">Duplicar</button>' : '') + '</div>';
+  if (e.queCambio) h += '<p class="sub">Último cambio registrado: ' + esc(e.queCambio) + '</p>';
+  h += '</form>';
+  return h;
+}
+
+function leerForm() {
+  var fm = $('#fev'), o = { id: V.ev.evento.id };
+  ['tipo', 'estado', 'nombre', 'formato', 'relacionado', 'serie', 'fecha', 'fechaFin', 'horaLlegada', 'lugarLlegada', 'horaInicio', 'horasFuncion', 'horaRecogida', 'lugarRecogida', 'lugar', 'horaFin', 'direccion', 'maps', 'vestuario', 'info', 'estadoInfo']
+    .forEach(function (k) { o[k] = fm.elements[k].value.trim(); });
+  o.queLlevar = fm.elements.queLlevar.value.split('\n').map(function (s) { return s.trim(); }).filter(String).join('; ');
+  o.porConfirmar = Array.prototype.filter.call(fm.querySelectorAll('input[name=pc]'), function (x) { return x.checked; }).map(function (x) { return x.value; });
+  return o;
+}
+
+function guardarEvento() {
+  var o = leerForm();
+  if (!o.nombre) { toast('Ponle un nombre al evento.', true); return; }
+  var b = $('#guardar-ev'); b.disabled = true; b.textContent = 'Guardando…';
+  call('adminSaveEvent', o).then(function (r) {
+    b.disabled = false; b.textContent = 'Guardar';
+    if (r.sinCambios) { toast('No había cambios por guardar.'); return; }
+    toast(r.creado ? 'Evento creado.' : 'Cambios guardados.');
+    boot(function () {
+      abrirEvento(r.id, r.creado ? 'elenco' : 'datos');
+      if (r.avisables > 0) setTimeout(function () { preguntarAviso(r); }, 400);
+    });
+  }).catch(function (e) { b.disabled = false; b.textContent = 'Guardar'; fail(e); });
+}
+
+function preguntarAviso(r) {
+  var resumen = r.cambios.map(function (c) { return c.etiqueta; }).join(', ');
+  modal('<h2>¿Avisar el cambio?</h2><p>Cambió: <b>' + esc(resumen) + '</b>.<br>' + r.avisables + ' convocados ya recibieron la invitación.</p>' +
+    '<label class="campo">Mensaje para las familias<textarea id="msg-cambio">' + esc(V.ev.evento.queCambio || '') + '</textarea></label>' +
+    '<div class="fila" style="margin-top:12px"><button class="btn pri" data-act="avisar-cambio">Avisar por correo</button><button class="btn" data-act="cerrar">Ahora no</button></div>' +
+    '<p class="sub">Si eliges «Ahora no», puedes avisar después con el botón «Avisar un cambio» en los datos del evento.</p>');
+}
+
+// ---------- ELENCO ----------
+function elenco(d) {
+  var e = d.evento;
+  if (!V.sel) {
+    V.sel = {}; V.selOrig = {};
+    d.convocatorias.forEach(function (c) { if (c.estado === 'Convocado') { V.sel[c.ninoId] = true; V.selOrig[c.ninoId] = true; } });
+  }
+  var conv = {}; d.convocatorias.forEach(function (c) { conv[c.ninoId] = c; });
+  var q = norm(V.q);
+  var visibles = B.kids.filter(function (k) {
+    if (!k.activo && !V.sel[k.id] && !conv[k.id]) return false;
+    if (q && norm(k.nombre).indexOf(q) === -1) return false;
+    if (V.grupo && k.grupos.indexOf(V.grupo) === -1) return false;
+    if (V.soloSel && !V.sel[k.id]) return false;
+    return true;
+  }).sort(function (a, b) { return a.nombre.localeCompare(b.nombre, 'es'); });
+  V._visibles = visibles.map(function (k) { return k.id; });
+  var otros = B.eventos.filter(function (x) { return x.id !== e.id && x.counts.convocados; }).sort(function (a, b) {
+    var ma = e.formato && a.formato === e.formato ? 0 : 1, mb = e.formato && b.formato === e.formato ? 0 : 1;
+    if (ma !== mb) return ma - mb;
+    return (a.fecha || '') < (b.fecha || '') ? 1 : -1;
+  });
+  var ocupados = d.ocupados || {};
+  var h = '<div class="card"><input type="search" id="q" placeholder="Buscar por nombre" value="' + esc(V.q) + '" aria-label="Buscar por nombre">' +
+    '<div class="chips" style="margin-top:10px"><button class="chip" data-grupo="" aria-pressed="' + (!V.grupo) + '">Todos</button>' +
+    gruposActivos().map(function (g) { return '<button class="chip" data-grupo="' + esc(g.nombre) + '" aria-pressed="' + (V.grupo === g.nombre) + '">' + esc(g.nombre) + '</button>'; }).join('') +
+    '<button class="chip" data-solosel aria-pressed="' + V.soloSel + '">Solo seleccionados</button></div>' +
+    '<div class="fila" style="margin-top:10px"><select id="copiar" aria-label="Copiar elenco de otro evento" style="flex:1;min-width:200px"><option value="">Copiar elenco de otro evento…</option>' +
+    otros.map(function (x) { return '<option value="' + esc(x.id) + '">' + esc((e.formato && x.formato === e.formato ? '★ Mismo formato · ' : '') + x.nombre + ' · ' + (x.fecha || 'sin fecha') + ' (' + x.counts.convocados + ')') + '</option>'; }).join('') + '</select>' +
+    '<button class="btn peq" data-act="marcar-visibles">Marcar los ' + visibles.length + ' visibles</button><button class="btn peq" data-act="desmarcar-visibles">Desmarcar visibles</button></div></div>';
+  if (!visibles.length) h += '<div class="card vacio">Nadie coincide con la búsqueda.</div>';
+  else h += '<div class="lista" id="lista-sel">' + visibles.map(function (k) {
+    var c = conv[k.id], on = !!V.sel[k.id];
+    var estado = '';
+    if (c && c.estado === 'Convocado') estado = respPill(c.respuesta) + (c.asistencia !== 'Sin registrar' ? ' <span class="pill ' + (c.asistencia === 'Asistió' ? 'p-ok' : 'p-mal') + '">' + esc(c.asistencia) + '</span>' : '');
+    if (c && c.estado === 'Retirado') estado = '<span class="pill p-no">Retirado antes</span>';
+    return '<label class="sel' + (on ? ' on' : '') + '"><input type="checkbox" data-kid="' + esc(k.id) + '"' + (on ? ' checked' : '') + '>' +
+      '<span class="grow"><span class="nom">' + esc(k.nombre) + '</span>' + (k.activo ? '' : ' <span class="pill p-no">inactivo</span>') +
+      '<div class="sub">' + esc(k.grupos.join(' + ') || 'sin grupo') + (k.edad !== '' ? ' · ' + esc(k.edad) + ' años' : '') + '</div>' +
+      (k.ausente && !/^no\b/i.test(k.ausente) ? '<div class="nota-aus">Ausente: ' + esc(k.ausente) + '</div>' : '') +
+      (ocupados[k.id] ? '<div class="nota-choque">⚠ ' + esc(ocupados[k.id].join(' · ')) + '</div>' : '') + '</span>' + estado + '</label>';
+  }).join('') + '</div>';
+  return h;
+}
+
+function diffSel() {
+  var add = [], rem = [];
+  Object.keys(V.sel).forEach(function (id) { if (V.sel[id] && !V.selOrig[id]) add.push(id); });
+  Object.keys(V.selOrig).forEach(function (id) { if (!V.sel[id]) rem.push(id); });
+  return { add: add, rem: rem, total: Object.keys(V.sel).filter(function (id) { return V.sel[id]; }).length };
+}
+
+function barraElenco() {
+  var d = diffSel(), old = $('#barra'); if (old) old.remove();
+  var div = document.createElement('div'); div.className = 'barra'; div.id = 'barra';
+  div.innerHTML = '<div class="in"><span class="grow"><b>' + d.total + ' seleccionados</b><br><span style="font-size:13px">' +
+    (d.add.length || d.rem.length ? '+' + d.add.length + ' nuevos · −' + d.rem.length + ' retirados · sin guardar' : 'Sin cambios') + '</span></span>' +
+    '<button class="btn amarillo" data-act="revisar-elenco"' + (d.add.length || d.rem.length ? '' : ' disabled') + '>Revisar y guardar</button></div>';
+  document.body.appendChild(div);
+}
+
+function revisarElenco() {
+  var d = diffSel();
+  var lista = function (ids) { return ids.map(function (id) { var k = kid(id); return '<li>' + esc(k ? k.nombre : id) + '</li>'; }).join(''); };
+  var oc = V.ev.ocupados || {};
+  var conChoque = Object.keys(V.sel).filter(function (id) { return V.sel[id] && oc[id]; });
+  modal('<h2>Revisar el elenco</h2><p><b>' + d.total + '</b> quedarán convocados a <b>' + esc(V.ev.evento.nombre) + '</b>.</p>' +
+    (conChoque.length ? '<div class="aviso am"><b>⚠ ' + conChoque.length + (conChoque.length === 1 ? ' niño queda citado' : ' niños quedan citados') + ' a otro evento que se cruza:</b><ul style="margin:6px 0 0;padding-left:18px">' +
+      conChoque.map(function (id) { var k = kid(id); return '<li>' + esc(k ? k.nombre : id) + ': ' + esc(oc[id].join(' · ')) + '</li>'; }).join('') + '</ul>Puedes guardar igual si es a propósito.</div>' : '') +
+    (d.add.length ? '<h3>Se agregan (' + d.add.length + ')</h3><ul>' + lista(d.add) + '</ul>' : '') +
+    (d.rem.length ? '<h3>Se retiran (' + d.rem.length + ')</h3><ul>' + lista(d.rem) + '</ul><p class="sub">Su respuesta y asistencia quedan guardadas en el historial.</p>' : '') +
+    '<div class="fila" style="margin-top:12px"><button class="btn pri" data-act="guardar-elenco">Guardar elenco</button><button class="btn" data-act="cerrar">Seguir editando</button></div>');
+}
+
+function guardarElenco(btn) {
+  var ids = Object.keys(V.sel).filter(function (id) { return V.sel[id]; });
+  btn.disabled = true; btn.textContent = 'Guardando…';
+  call('adminSaveCast', V.ev.evento.id, ids).then(function (r) {
+    cerrarModal();
+    toast('Elenco guardado: ' + r.total + ' convocados.');
+    var id = V.ev.evento.id;
+    boot(function () { abrirEvento(id, 'elenco'); });
+  }).catch(function (e) { btn.disabled = false; btn.textContent = 'Guardar elenco'; fail(e); });
+}
+
+// ---------- RESPUESTAS Y ASISTENCIA ----------
+function asistencia(d) {
+  var e = d.evento;
+  var activos = d.convocatorias.filter(function (c) { return c.estado === 'Convocado'; });
+  var n = function (f) { return activos.filter(f).length; };
+  var h = '<div class="card stats">' +
+    '<div class="stat"><b>' + activos.length + '</b><span>convocados</span></div>' +
+    '<div class="stat"><b>' + n(function (c) { return c.respuesta === 'Confirmó'; }) + '</b><span>confirmaron</span></div>' +
+    '<div class="stat"><b>' + n(function (c) { return c.respuesta === 'No puede'; }) + '</b><span>no pueden</span></div>' +
+    '<div class="stat"><b>' + n(function (c) { return c.respuesta === 'Pendiente'; }) + '</b><span>sin respuesta</span></div>' +
+    '<div class="stat"><b>' + n(function (c) { return c.asistencia === 'Asistió'; }) + '</b><span>asistieron</span></div></div>';
+  h += '<div class="chips">' + [['confirmados', 'Confirmados'], ['pendientes', 'Sin respuesta'], ['todos', 'Todos'], ['retirados', 'Retirados']].map(function (x) {
+    return '<button class="chip" data-filtro-asis="' + x[0] + '" aria-pressed="' + (V.filtroAsis === x[0]) + '">' + x[1] + '</button>'; }).join('') + '</div><div style="height:10px"></div>';
+  var f = { confirmados: function (c) { return c.estado === 'Convocado' && c.respuesta === 'Confirmó'; }, pendientes: function (c) { return c.estado === 'Convocado' && c.respuesta === 'Pendiente'; },
+    todos: function (c) { return c.estado === 'Convocado'; }, retirados: function (c) { return c.estado === 'Retirado'; } }[V.filtroAsis];
+  var list = d.convocatorias.filter(f).map(function (c) { return { c: c, k: kid(c.ninoId) || { nombre: c.ninoId, grupos: [] } }; })
+    .sort(function (a, b) { return a.k.nombre.localeCompare(b.k.nombre, 'es'); });
+  if (!list.length) return h + '<div class="card vacio">No hay nadie en este filtro.</div>';
+  h += '<p class="sub">Toca «Asistió» o «No asistió». Toca de nuevo para borrar la marca. Solo los conciertos cuentan para el bono.</p>';
+  h += '<div class="lista">' + list.map(function (x) {
+    var c = x.c, k = x.k, id = esc(c.ninoId);
+    return '<div class="fila-asis"><span class="grow"><span class="nom">' + esc(k.nombre) + '</span><div class="sub">' + esc((k.grupos || []).join(' + ')) + '</div>' +
+      '<select data-resp-kid="' + id + '" aria-label="Respuesta de la familia" style="margin-top:6px;min-height:38px;font-size:14px;width:auto">' +
+      ['Pendiente', 'Confirmó', 'No puede'].map(function (r) { return '<option' + (r === c.respuesta ? ' selected' : '') + '>' + r + '</option>'; }).join('') + '</select></span>' +
+      (c.estado === 'Convocado' ? '<span class="asis"><button data-asis="Asistió" data-kid="' + id + '" class="' + (c.asistencia === 'Asistió' ? 'on-si' : '') + '" aria-pressed="' + (c.asistencia === 'Asistió') + '">Asistió</button>' +
+      '<button data-asis="No asistió" data-kid="' + id + '" class="' + (c.asistencia === 'No asistió' ? 'on-no' : '') + '" aria-pressed="' + (c.asistencia === 'No asistió') + '">No asistió</button></span>' : '<span class="pill p-no">Retirado</span>') + '</div>';
+  }).join('') + '</div>';
+  return h;
+}
+
+function marcarAsistencia(btn) {
+  var kidId = btn.dataset.kid, val = btn.dataset.asis;
+  var c = V.ev.convocatorias.filter(function (x) { return x.ninoId === kidId; })[0];
+  var nuevo = c.asistencia === val ? 'Sin registrar' : val, antes = c.asistencia;
+  c.asistencia = nuevo; render();
+  call('adminSetAttendance', V.ev.evento.id, kidId, nuevo).catch(function (e) { c.asistencia = antes; render(); fail(e); });
+}
+
+// ---------- NIÑOS ----------
+function vNinos() {
+  var q = norm(V.qN);
+  var list = B.kids.filter(function (k) {
+    if (q && norm(k.nombre).indexOf(q) === -1) return false;
+    if (V.grupoN && k.grupos.indexOf(V.grupoN) === -1) return false;
+    if (V.filtroN === 'sincorreo' && !k.sinCorreo) return false;
+    if (V.filtroN === 'sinedad' && k.edad !== '') return false;
+    if (V.filtroN === 'inactivos' ? k.activo : !k.activo) return false;
+    return true;
+  }).sort(function (a, b) { return a.nombre.localeCompare(b.nombre, 'es'); });
+  var sinCorreo = B.kids.filter(function (k) { return k.activo && k.sinCorreo; }).length;
+  var h = '<div class="fila entre"><h1>Niños y niñas</h1><button class="btn pri" data-act="nuevo-nino">+ Nuevo</button></div>';
+  if (sinCorreo) h += '<div class="aviso am">' + sinCorreo + ' participantes activos todavía no tienen correo. No recibirán notificaciones hasta completarlo.</div>';
+  h += '<div class="card"><input type="search" id="qN" placeholder="Buscar por nombre" value="' + esc(V.qN) + '" aria-label="Buscar por nombre"><div class="chips" style="margin-top:10px">' +
+    '<button class="chip" data-grupon="" aria-pressed="' + (!V.grupoN) + '">Todos</button>' + gruposActivos().map(function (g) { return '<button class="chip" data-grupon="' + esc(g.nombre) + '" aria-pressed="' + (V.grupoN === g.nombre) + '">' + esc(g.nombre) + '</button>'; }).join('') +
+    '</div><div class="chips" style="margin-top:6px">' + [['', 'Activos'], ['sincorreo', 'Sin correo'], ['sinedad', 'Sin edad'], ['inactivos', 'Inactivos']].map(function (x) {
+      return '<button class="chip" data-filtron="' + x[0] + '" aria-pressed="' + (V.filtroN === x[0]) + '">' + x[1] + '</button>'; }).join('') + '</div></div>';
+  h += '<p class="sub">' + list.length + ' en la lista</p><div class="lista">' + list.map(function (k) {
+    return '<button class="item" data-abrir-nino="' + esc(k.id) + '"><span class="grow"><span class="nom">' + esc(k.nombre) + '</span><div class="sub">' + esc(k.grupos.join(' + ') || 'sin grupo') +
+      ' · ' + (k.edad !== '' ? esc(k.edad) + ' años' : 'sin edad') + ' · recibe: ' + esc(k.recibe) + (k.hermanos ? ' · ' + k.hermanos + (k.hermanos > 1 ? ' hermanos' : ' hermano/a') : '') + '</div></span>' +
+      (k.sinCorreo ? '<span class="pill p-mal">Sin correo</span>' : '') + '</button>';
+  }).join('') + '</div>';
+  $('#app').innerHTML = h;
+}
+
+function vNino() {
+  var k = V.nino || { id: '', nombre: '', grupos: [], activo: true, edad: '' };
+  var f = function (key, label, type) { return '<label class="campo">' + label + '<input type="' + (type || 'text') + '" name="' + key + '" value="' + esc(k[key] == null ? '' : k[key]) + '"></label>'; };
+  var h = '<button class="btn texto" data-nav="ninos">‹ Niños</button><h1>' + (k.id ? esc(k.nombre) : 'Nuevo participante') + '</h1>';
+  if (k.avisoCorreo) h += '<div class="aviso am">' + esc(k.avisoCorreo) + '</div>';
+  h += '<form id="fnino" class="card" novalidate><div class="grid"><div class="full">' + f('nombre', 'Nombre completo') + '</div>' + f('edad', 'Edad', 'number') +
+    '<label class="campo">Activo<select name="activo"><option value="si"' + (k.activo ? ' selected' : '') + '>Sí</option><option value="no"' + (!k.activo ? ' selected' : '') + '>No</option></select></label>' +
+    '<fieldset class="full"><div class="campo" style="font-size:14px;font-weight:600;color:var(--texto2)">Grupos base</div><div class="chips" style="flex-wrap:wrap">' +
+    B.grupos.filter(function (g) { return g.activo || k.grupos.indexOf(g.nombre) > -1; }).map(function (g) { return '<label class="chip" style="display:flex;align-items:center;gap:6px"><input type="checkbox" name="grupo" value="' + esc(g.nombre) + '"' + (k.grupos.indexOf(g.nombre) > -1 ? ' checked' : '') + '>' + esc(g.nombre) + '</label>'; }).join('') + '</div></fieldset>' +
+    f('acudiente', 'Nombre del acudiente') + f('celAcudiente', 'Celular del acudiente') + f('correoAcudiente', 'Correos de acudientes (si son varios, sepáralos con coma)') + f('correoEstudiante', 'Correo del estudiante (opcional)') +
+    '<div class="full">' + f('ausente', 'Fechas en que no puede (aparece al armar elencos)') + '</div>' +
+    f('celEstudiante', 'Celular del estudiante (opcional)') + '<label class="campo full">Notas<textarea name="notas">' + esc(k.notas || '') + '</textarea></label></div>' +
+    '<p class="sub">Recibe correos: ' + esc(k.recibe || 'según la edad') + '. Hasta 12 años: familia. De 13 a 16: familia y estudiante. Desde 17: estudiante.</p>' +
+    '<button type="submit" class="btn pri" id="guardar-nino">Guardar</button></form>';
+  if (k.id) h += '<h2>Historial de la temporada</h2><div id="hist" class="card">Cargando…</div>';
+  $('#app').innerHTML = h;
+  if (k.id) call('adminChildHistory', k.id).then(function (r) {
+    var conc = r.eventos.filter(function (x) { return x.tipo === 'Concierto' && x.estado === 'Convocado'; });
+    var ens = r.eventos.filter(function (x) { return x.tipo === 'Ensayo' && x.estado === 'Convocado'; });
+    var asis = function (l) { return l.filter(function (x) { return x.asistencia === 'Asistió'; }).length; };
+    var hh = '<div class="stats"><div class="stat"><b>' + asis(conc) + '</b><span>conciertos asistidos de ' + conc.length + '</span></div><div class="stat"><b>' + asis(ens) + '</b><span>ensayos asistidos de ' + ens.length + '</span></div></div>';
+    hh += r.eventos.length ? '<div class="scroll" style="margin-top:10px"><table class="t"><tr><th>Fecha</th><th>Evento</th><th>Respuesta</th><th>Asistencia</th></tr>' + r.eventos.map(function (x) {
+      return '<tr><td>' + esc(x.fecha) + '</td><td>' + esc(x.nombre) + '<div class="sub">' + esc(x.tipo) + (x.estado === 'Retirado' ? ' · retirado' : '') + '</div></td><td>' + esc(x.respuesta) + '</td><td>' + esc(x.asistencia) + '</td></tr>';
+    }).join('') + '</table></div>' : '<p class="sub">Todavía no ha sido convocado a ningún evento.</p>';
+    if (r.cambios.length) hh += '<details style="margin-top:10px"><summary class="sub" style="cursor:pointer">Registro de cambios (' + r.cambios.length + ')</summary><ul class="sub">' +
+      r.cambios.map(function (c) { return '<li>' + esc(c.fecha.slice(0, 16).replace('T', ' ')) + ' · ' + esc(c.tipo) + (c.eventoId ? ' · ' + esc(c.eventoId) : '') + ': ' + esc(c.detalle) + '</li>'; }).join('') + '</ul></details>';
+    $('#hist').innerHTML = hh;
+  }).catch(fail);
+}
+
+function guardarNino() {
+  var fm = $('#fnino'), o = { id: V.nino ? V.nino.id : '' };
+  ['nombre', 'edad', 'acudiente', 'celAcudiente', 'correoAcudiente', 'correoEstudiante', 'celEstudiante', 'notas', 'ausente'].forEach(function (k) { o[k] = fm.elements[k].value.trim(); });
+  o.activo = fm.elements.activo.value === 'si';
+  o.grupos = Array.prototype.filter.call(fm.querySelectorAll('input[name=grupo]'), function (x) { return x.checked; }).map(function (x) { return x.value; });
+  var b = $('#guardar-nino'); b.disabled = true; b.textContent = 'Guardando…';
+  call('adminSaveChild', o).then(function (r) {
+    toast('Guardado.');
+    boot(function () { V.nino = kid(r.id); V.vista = 'nino'; render(); });
+  }).catch(function (e) { b.disabled = false; b.textContent = 'Guardar'; fail(e); });
+}
+
+// ---------- REPORTES ----------
+function vReportes() {
+  $('#app').innerHTML = '<h1>Reportes</h1><div class="vacio">Calculando…</div>';
+  Promise.all([call('adminReport'), call('adminEmailLog')]).then(function (res) {
+    var r = res[0], log = res[1];
+    V.rep = r;
+    var ninos = r.porNino.filter(function (p) { return p.activo || p.concConvocado || p.ensConvocado; }).sort(function (a, b) { return b.concAsistio - a.concAsistio || a.nombre.localeCompare(b.nombre, 'es'); });
+    var h = '<h1>Reportes</h1><div class="card"><h3 style="margin-top:0">Descargar</h3><div class="fila">' +
+      '<button class="btn" data-csv="nino">Resumen por niño (bono)</button><button class="btn" data-csv="evento">Por evento</button><button class="btn" data-csv="detalle">Detalle completo</button></div>' +
+      '<p class="sub">Archivos CSV que se abren en Excel. Si la descarga no arranca en el celular, usa «Crear pestaña de reporte» y ábrelo en la hoja.</p>' +
+      '<button class="btn peq" data-act="reporte-hoja">Crear pestaña de reporte en la hoja</button></div>';
+    h += '<h2>Asistencia real por niño</h2><p class="sub">El bono se calcula solo con conciertos asistidos. Los ensayos quedan como registro.</p><div class="scroll"><table class="t"><tr><th>Niño</th><th>Conciertos asistidos</th><th>Convocado a</th><th>Ensayos asistidos</th></tr>' +
+      ninos.map(function (p) { return '<tr><td>' + esc(p.nombre) + '<div class="sub">' + esc(p.grupos) + '</div></td><td><b>' + p.concAsistio + '</b></td><td>' + p.concConvocado + '</td><td>' + p.ensAsistio + '</td></tr>'; }).join('') + '</table></div>';
+    h += '<h2>Correos enviados</h2>';
+    h += log.length ? '<div class="scroll"><table class="t"><tr><th>Fecha</th><th>Tipo</th><th>Evento</th><th>Para</th><th>Estado</th></tr>' + log.slice(0, 80).map(function (x) {
+      var c = x.estado.indexOf('Enviado') === 0 ? 'p-ok' : (x.estado === 'Sin correo' ? 'p-pend' : 'p-mal');
+      return '<tr><td>' + esc(x.fecha.slice(0, 16).replace('T', ' ')) + '</td><td>' + esc(x.tipo) + '</td><td>' + esc(x.eventoId) + '</td><td>' + esc(x.destinatarios || x.ninos) + (x.detalle ? '<div class="sub">' + esc(x.detalle) + '</div>' : '') + '</td><td><span class="pill ' + c + '">' + esc(x.estado) + '</span></td></tr>';
+    }).join('') + '</table></div>' : '<div class="card vacio">Todavía no se ha enviado ningún correo.</div>';
+    $('#app').innerHTML = h;
+  }).catch(fail);
+}
+
+function csv(tipo) {
+  var r = V.rep, rows, head;
+  if (tipo === 'nino') {
+    head = ['ID', 'Niño', 'Grupos', 'Conciertos convocado', 'Conciertos confirmó', 'Conciertos no puede', 'Conciertos asistió', 'Conciertos no asistió', 'Ensayos convocado', 'Ensayos asistió', 'Ensayos no asistió', 'Conciertos asistidos (detalle)'];
+    rows = r.porNino.map(function (p) { return [p.id, p.nombre, p.grupos, p.concConvocado, p.concConfirmo, p.concNoPuede, p.concAsistio, p.concNoAsistio, p.ensConvocado, p.ensAsistio, p.ensNoAsistio, p.conciertosAsistidos]; });
+  } else if (tipo === 'evento') {
+    head = ['ID', 'Evento', 'Tipo', 'Fecha', 'Estado', 'Información', 'Convocados', 'Confirmaron', 'No pueden', 'Sin respuesta', 'Asistieron', 'No asistieron'];
+    rows = r.porEvento.map(function (e) { return [e.id, e.nombre, e.tipo, e.fecha, e.estado, e.estadoInfo, e.convocados || 0, e.confirmados || 0, e.noPueden || 0, e.pendientes || 0, e.asistieron || 0, e.noAsistieron || 0]; });
+  } else {
+    head = ['Evento ID', 'Evento', 'Tipo', 'Fecha', 'Niño ID', 'Niño', 'Grupos', 'Convocatoria', 'Respuesta', 'Fecha respuesta', 'Respondido por', 'Asistencia', 'Fecha asistencia', 'Invitación enviada'];
+    rows = r.detalle.map(function (x) { return [x.eventoId, x.evento, x.tipo, x.fecha, x.ninoId, x.nino, x.grupos, x.estado, x.respuesta, x.fechaRespuesta, x.respondidoPor, x.asistencia, x.fechaAsistencia, x.invitacion]; });
+  }
+  var cell = function (v) { v = String(v == null ? '' : v); return /[";\n]/.test(v) ? '"' + v.replace(/"/g, '""') + '"' : v; };
+  var text = '\ufeff' + [head].concat(rows).map(function (row) { return row.map(cell).join(';'); }).join('\r\n');
+  var a = document.createElement('a');
+  a.href = URL.createObjectURL(new Blob([text], { type: 'text/csv;charset=utf-8' }));
+  a.download = 'citaciones-' + tipo + '-' + B.hoy + '.csv';
+  document.body.appendChild(a); a.click(); a.remove();
+}
+
+// ---------- AJUSTES ----------
+function vAjustes() {
+  var h = '<h1>Ajustes</h1>';
+  h += '<div class="card"><h3 style="margin-top:0">Formatos artísticos</h3><p class="sub">Los tipos de espectáculo de la temporada. Puedes cambiar los nombres cuando estén definidos.</p>' +
+    (B.formatos.length ? B.formatos.map(function (f) {
+      return '<div class="fila" style="margin-bottom:8px"><input type="text" value="' + esc(f.nombre) + '" data-formato="' + esc(f.id) + '" aria-label="Nombre del formato" style="flex:1;min-width:180px">' +
+        '<label class="pc" style="color:var(--texto2)"><input type="checkbox" data-formato-activo="' + esc(f.id) + '"' + (f.activo ? ' checked' : '') + '> activo</label>' +
+        '<button class="btn peq" data-guardar-formato="' + esc(f.id) + '">Guardar</button></div>'; }).join('') : '<p class="sub">Aún no hay formatos.</p>') +
+    '<div class="fila"><input type="text" id="nuevo-formato" placeholder="Nuevo formato, ej.: Suena la Navidad" style="flex:1;min-width:180px"><button class="btn peq" data-act="agregar-formato">Agregar</button></div></div>';
+  h += '<div class="card"><h3 style="margin-top:0">Grupos base</h3><p class="sub">' + B.grupos.map(function (g) { return esc(g.nombre) + (g.activo ? '' : ' (inactivo)'); }).join(', ') + '</p>' +
+    '<div class="fila"><input type="text" id="nuevo-grupo" placeholder="Nuevo grupo base" style="flex:1;min-width:180px"><button class="btn peq" data-act="agregar-grupo">Agregar</button></div></div>';
+  h += '<div class="card"><h3 style="margin-top:0">Correos y formulario</h3><p>Modo actual: <b>' + esc(B.modoCorreos) + '</b>' + (B.modoCorreos !== 'Real' ? ' · todos los correos llegan a ' + esc(B.correoPruebas) : '') + '.</p>' +
+    '<p class="sub">El modo se cambia en la pestaña Config de la hoja («Modo de correos»: Prueba o Real).</p>' +
+    '<button class="btn peq" data-act="importar-form">Importar correos del formulario</button><p class="sub">Lee la pestaña «Respuestas formulario» y completa solo los correos vacíos.</p></div>';
+  h += '<p class="sub">Sesión: ' + esc(B.user) + '</p>';
+  $('#app').innerHTML = h;
+}
+
+// ---------- eventos de la interfaz ----------
+document.addEventListener('click', function (ev) {
+  var t = ev.target;
+  if (t.matches('[data-cerrar-fondo]')) { cerrarModal(); return; }
+  var b = t.closest('button');
+  if (!b) return;
+  var ds = b.dataset;
+  if (ds.nav) { V.vista = ds.nav; V.sel = null; var bar = $('#barra'); if (bar) bar.remove(); render(); window.scrollTo(0, 0); return; }
+  if (ds.filtroEv) { V.filtroEv = ds.filtroEv; render(); return; }
+  if (ds.abrirEv) { abrirEvento(ds.abrirEv); window.scrollTo(0, 0); return; }
+  if (ds.sub) { V.sub = ds.sub; if (ds.sub !== 'elenco') { var b2 = $('#barra'); if (b2) b2.remove(); } render(); return; }
+  if (ds.grupo !== undefined) { V.grupo = ds.grupo; render(); return; }
+  if (ds.solosel !== undefined) { V.soloSel = !V.soloSel; render(); return; }
+  if (ds.filtroAsis) { V.filtroAsis = ds.filtroAsis; render(); return; }
+  if (ds.asis) { marcarAsistencia(b); return; }
+  if (ds.grupon !== undefined) { V.grupoN = ds.grupon; render(); return; }
+  if (ds.filtron !== undefined) { V.filtroN = ds.filtron; render(); return; }
+  if (ds.abrirNino) { V.nino = kid(ds.abrirNino); V.vista = 'nino'; render(); window.scrollTo(0, 0); return; }
+  if (ds.csv) { csv(ds.csv); return; }
+  if (ds.guardarFormato) {
+    var id = ds.guardarFormato;
+    call('adminSaveFormato', { id: id, nombre: $('[data-formato="' + id + '"]').value, activo: $('[data-formato-activo="' + id + '"]').checked })
+      .then(function () { toast('Formato guardado.'); boot(); }).catch(fail); return;
+  }
+  var act = ds.act;
+  if (!act) return;
+  if (act === 'cerrar') cerrarModal();
+  if (act === 'nuevo-evento') abrirEvento('');
+  if (act === 'duplicar') { b.disabled = true; call('adminDuplicateEvent', V.ev.evento.id).then(function (r) { toast('Copia creada en borrador, sin elenco.'); boot(function () { abrirEvento(r.id); }); }).catch(function (e) { b.disabled = false; fail(e); }); }
+  if (act === 'revisar-elenco') revisarElenco();
+  if (act === 'avisar-manual') preguntarAviso({ cambios: [{ etiqueta: 'información del evento' }], avisables: V.ev.convocatorias.filter(function (c) { return c.estado === 'Convocado' && c.invitacion; }).length });
+  if (act === 'guardar-elenco') guardarElenco(b);
+  if (act === 'marcar-visibles' || act === 'desmarcar-visibles') {
+    var on = act === 'marcar-visibles';
+    if (on && !confirm('¿Marcar a los ' + V._visibles.length + ' niños visibles? Revisa la lista antes de guardar.')) return;
+    V._visibles.forEach(function (id) { if (on) V.sel[id] = true; else delete V.sel[id]; }); render();
+  }
+  if (act === 'invitar') {
+    b.disabled = true; b.textContent = 'Enviando…';
+    call('adminSendInvitations', V.ev.evento.id).then(function (r) {
+      toast(r.enviados + ' correos enviados' + (r.sinCorreo ? ', ' + r.sinCorreo + ' niños sin correo' : '') + (r.errores ? ', ' + r.errores + ' errores' : '') + '.', r.errores > 0);
+      var id = V.ev.evento.id; boot(function () { abrirEvento(id, V.sub); });
+    }).catch(function (e) { b.disabled = false; b.textContent = 'Enviar convocatorias'; fail(e); });
+  }
+  if (act === 'avisar-cambio') {
+    b.disabled = true; b.textContent = 'Enviando…';
+    call('adminNotifyChange', V.ev.evento.id, $('#msg-cambio').value).then(function (r) {
+      cerrarModal(); toast(r.familias === 0 ? 'Este cambio ya se había avisado a todas las familias.' : r.enviados + ' avisos enviados' + (r.sinCorreo ? ', ' + r.sinCorreo + ' sin correo' : '') + '.');
+    }).catch(function (e) { b.disabled = false; b.textContent = 'Avisar por correo'; fail(e); });
+  }
+  if (act === 'nuevo-nino') { V.nino = null; V.vista = 'nino'; render(); }
+  if (act === 'agregar-formato') { var n = $('#nuevo-formato').value.trim(); if (!n) return; call('adminSaveFormato', { nombre: n }).then(function () { toast('Formato agregado.'); boot(); }).catch(fail); }
+  if (act === 'agregar-grupo') { var g = $('#nuevo-grupo').value.trim(); if (!g) return; call('adminSaveGrupo', g).then(function () { toast('Grupo agregado.'); boot(); }).catch(fail); }
+  if (act === 'importar-form') { b.disabled = true; call('adminImportForm').then(function (r) { b.disabled = false; toast(r.actualizados + ' actualizados, ' + r.noEncontrados.length + ' sin emparejar.'); if (r.noEncontrados.length) modal('<h2>Sin emparejar</h2><p class="sub">Revisa estos nombres a mano en la pestaña Niños:</p><ul>' + r.noEncontrados.map(function (x) { return '<li>' + esc(x) + '</li>'; }).join('') + '</ul><button class="btn" data-act="cerrar">Cerrar</button>'); boot(); }).catch(function (e) { b.disabled = false; fail(e); }); }
+  if (act === 'reporte-hoja') { b.disabled = true; call('adminWriteReportSheet').then(function (r) { b.disabled = false; toast('Pestaña «' + r.hoja + '» actualizada en la hoja.'); }).catch(function (e) { b.disabled = false; fail(e); }); }
+});
+
+document.addEventListener('change', function (ev) {
+  var t = ev.target;
+  if (t.matches('#lista-sel input[type=checkbox]')) {
+    if (t.checked) V.sel[t.dataset.kid] = true; else delete V.sel[t.dataset.kid];
+    t.closest('.sel').classList.toggle('on', t.checked); barraElenco(); return;
+  }
+  if (t.id === 'copiar' && t.value) {
+    var origen = B.eventos.filter(function (x) { return x.id === t.value; })[0];
+    call('adminGetEvent', t.value).then(function (d) {
+      var n = 0; d.convocatorias.forEach(function (c) { if (c.estado === 'Convocado' && !V.sel[c.ninoId]) { V.sel[c.ninoId] = true; n++; } });
+      toast(n + ' niños de «' + origen.nombre + '» agregados a la selección. Revisa y guarda.'); render();
+    }).catch(fail); return;
+  }
+  if (t.dataset.respKid) {
+    var kidId = t.dataset.respKid, c = V.ev.convocatorias.filter(function (x) { return x.ninoId === kidId; })[0], antes = c.respuesta;
+    c.respuesta = t.value;
+    call('adminSetResponse', V.ev.evento.id, kidId, t.value).then(function () { toast('Respuesta registrada.'); render(); }).catch(function (e) { c.respuesta = antes; render(); fail(e); });
+  }
+});
+
+document.addEventListener('input', function (ev) {
+  var t = ev.target;
+  if (t.id === 'q') { V.q = t.value; clearTimeout(t._h); t._h = setTimeout(function () { render(); var q = $('#q'); q.focus(); q.setSelectionRange(q.value.length, q.value.length); }, 180); }
+  if (t.id === 'qN') { V.qN = t.value; clearTimeout(t._h); t._h = setTimeout(function () { render(); var q = $('#qN'); q.focus(); q.setSelectionRange(q.value.length, q.value.length); }, 180); }
+});
+
+document.addEventListener('submit', function (ev) {
+  ev.preventDefault();
+  if (ev.target.id === 'fev') guardarEvento();
+  if (ev.target.id === 'fnino') guardarNino();
+});
+
+boot();
+</script>
+</body>
+</html>

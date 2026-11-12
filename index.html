@@ -71,6 +71,7 @@
   .btn:disabled { opacity: .55; cursor: wait; }
   .estado { display: flex; align-items: center; gap: 10px; border-radius: 14px; padding: 12px 14px; font-weight: 600; }
   .estado.ok { background: var(--ok-bg); color: var(--ok); } .estado.no { background: var(--gris-bg); color: var(--gris); }
+  .estado .cuando { font-size: 13px; font-weight: 400; margin-top: 2px; }
   .estado button { margin-left: auto; min-height: 44px; border: 0; background: transparent; font: inherit; font-weight: 700; text-decoration: underline; color: inherit; cursor: pointer; }
   .enlaces { display: flex; gap: 8px; flex-wrap: wrap; }
   .enlaces a { flex: 1 1 140px; min-height: 46px; border-radius: 14px; background: var(--ens-bg); color: var(--petroleo); font-weight: 700;
@@ -223,8 +224,9 @@
     var e = it.evento, quien = data.viewer === 'estudiante' ? 'puedes' : esc(kid.etiqueta || kid.primerNombre) + ' puede';
     if (!it.puedeResponder) return '';
     var id = esc(e.id), k = esc(kid.id);
-    if (it.respuesta === 'Confirmó') return '<div class="estado ok">Confirmaste. ¡Te esperamos!<button data-cambiar="' + id + '" data-kid="' + k + '">Cambiar</button></div>';
-    if (it.respuesta === 'No puede') return '<div class="estado no">Avisaste que no ' + (data.viewer === 'estudiante' ? 'puedes' : 'puede') + ' asistir.<button data-cambiar="' + id + '" data-kid="' + k + '">Cambiar</button></div>';
+    var cuando = it.respondido ? '<div class="cuando">' + esc(it.respondido) + '</div>' : '';
+    if (it.respuesta === 'Confirmó') return '<div class="estado ok"><span>Asistencia confirmada. ¡Te esperamos!' + cuando + '</span><button data-cambiar="' + id + '" data-kid="' + k + '">Cambiar</button></div>';
+    if (it.respuesta === 'No puede') return '<div class="estado no"><span>Quedó registrado que no ' + (data.viewer === 'estudiante' ? 'puedes' : 'puede') + ' asistir.' + cuando + '</span><button data-cambiar="' + id + '" data-kid="' + k + '">Cambiar</button></div>';
     return '<div><div style="margin-bottom:8px">¿' + quien.charAt(0).toUpperCase() + quien.slice(1) + ' asistir?</div><div class="botones">' +
       '<button class="btn si" data-resp="Confirmó" data-ev="' + id + '" data-kid="' + k + '">Confirmo</button>' +
       '<button class="btn no" data-resp="No puede" data-ev="' + id + '" data-kid="' + k + '">No puedo</button></div></div>';
@@ -297,7 +299,7 @@
       b.textContent = 'Guardando…';
       var it = buscar(b.dataset.kid, b.dataset.ev);
       api.respond(b.dataset.ev, b.dataset.kid, b.dataset.resp, function (r) {
-        it.respuesta = r.respuesta; render();
+        it.respuesta = r.respuesta; it.respondido = r.respondido || ''; render();
         toast(r.respuesta === 'Confirmó' ? 'Listo, quedó confirmado.' : 'Listo, avisamos que no puede asistir.');
       }, function (e) {
         botones.forEach(function (x) { x.disabled = false; }); render();
