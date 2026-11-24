@@ -191,7 +191,7 @@ function vEventos() {
   else h += '<div class="lista">' + list.map(function (e) {
     var d = dia(e.fecha), c = e.counts;
     return '<button class="item" data-abrir-ev="' + esc(e.id) + '"><span class="dia ' + (e.tipo === 'Concierto' ? 'c' : 'e') + '"><small>' + esc(d.w) + '</small><b>' + esc(d.d) + '</b></span>' +
-      '<span class="grow"><span class="sub">' + esc(e.tipo) + (e.formato ? ' · ' + esc(e.formato) : '') + '</span><div class="nom">' + esc(e.nombre) + '</div>' +
+      '<span class="grow"><span class="sub">' + esc(e.tipo) + (e.formato ? ' · ' + esc(e.formato) : '') + '</span><div class="nom">' + esc(e.nombre) + '</div>' + (e.esViaje ? '<div class="sub">Viaje hasta el ' + esc(e.fechaFinLarga) + ' · concierto: ' + esc(e.fechaConciertoLarga || 'por confirmar') + '</div>' : '') +
       '<div class="fila" style="margin-top:4px">' + (e.publicado ? '' : '<span class="pill p-borr">Borrador</span>') + infoPill(e) +
       '<span class="pill p-azul">' + c.convocados + ' convocados</span>' + (c.confirmados ? '<span class="pill p-ok">' + c.confirmados + (c.confirmados === 1 ? ' confirmó' : ' confirmaron') + '</span>' : '') +
       ((B.choques || {})[e.id] ? '<span class="pill p-mal">⚠ ' + B.choques[e.id] + (B.choques[e.id] === 1 ? ' choque' : ' choques') + ' de horario</span>' : '') + (c.pendientes ? '<span class="pill p-pend">' + c.pendientes + ' sin respuesta</span>' : '') + (c.sinInvitacion && e.publicado ? '<span class="pill p-mal">' + c.sinInvitacion + ' sin invitación</span>' : '') + (c.sinCorreo ? '<span class="pill p-no">' + c.sinCorreo + ' sin correo</span>' : '') + '</div></span></button>';
@@ -206,7 +206,7 @@ function abrirEvento(id, sub) {
   call('adminGetEvent', id).then(function (d) {
     V.ev = d;
     var hoy = B.hoy;
-    if (!sub && d.evento.fecha === hoy) V.sub = 'asistencia';
+    if (!sub && d.evento.fecha && hoy >= d.evento.fecha && hoy <= (d.evento.fechaFin || d.evento.fecha)) V.sub = 'asistencia';
     render();
   }).catch(fail);
 }
@@ -221,7 +221,7 @@ function vEvento() {
   h += '<h1>' + (e.id ? esc(e.nombre) : 'Nuevo evento') + '</h1>';
   if (e.id) {
     h += '<div class="fila" style="margin-bottom:6px">' + (e.publicado ? '<span class="pill p-ok">Publicado</span>' : '<span class="pill p-borr">Borrador: las familias no lo ven</span>') + infoPill(e) +
-      '<span class="sub">' + esc(e.fecha ? e.fechaLarga : 'sin fecha') + '</span></div>';
+      '<span class="sub">' + esc(e.fecha ? (e.esViaje ? 'Salida ' + e.fechaLarga + ' · concierto ' + (e.fechaConciertoLarga || 'por confirmar') + ' · regreso ' + e.fechaFinLarga : e.fechaLarga) : 'sin fecha') + '</span></div>';
     if (e.publicado && sinInv) h += '<div class="aviso am fila entre"><span><b>' + sinInv + ' convocados</b> aún no han recibido la invitación.</span><button class="btn pri peq" data-act="invitar">Enviar convocatorias</button></div>';
     if (sinCorreoN) h += '<div class="aviso az">' + sinCorreoN + ' convocados no tienen correo registrado: no recibirán la invitación hasta que completes su correo en Niños. Mientras tanto, avísales por WhatsApp.</div>';
     h += '<div class="subtabs">' + [['datos', 'Datos'], ['elenco', 'Elenco (' + activos.length + ')'], ['asistencia', 'Asistencia']].map(function (x) {
@@ -236,7 +236,7 @@ function vEvento() {
   if (V.sub === 'elenco') barraElenco();
 }
 
-var PC = [['fecha', 'Fecha'], ['horaLlegada', 'Hora de llegada'], ['lugarLlegada', 'Lugar de llegada'], ['horaInicio', 'Hora de la función'], ['horaRecogida', 'Hora de recogida'], ['lugar', 'Lugar del evento']];
+var PC = [['fecha', 'Fecha'], ['fechaConcierto', 'Fecha del concierto'], ['horaLlegada', 'Hora de llegada'], ['lugarLlegada', 'Lugar de llegada'], ['horaInicio', 'Hora de la función'], ['horaRecogida', 'Hora de recogida'], ['lugar', 'Lugar del evento']];
 function pcBox(k, e) { return '<label class="pc"><input type="checkbox" name="pc" value="' + k + '"' + ((e.porConfirmar || []).indexOf(k) > -1 ? ' checked' : '') + '> por confirmar</label>'; }
 
 function formEvento(e) {
@@ -252,8 +252,10 @@ function formEvento(e) {
   h += '<label class="campo">Formato artístico<select name="formato"><option value="">Sin definir</option>' + formatos.map(function (x) { return '<option' + (x.nombre === e.formato ? ' selected' : '') + '>' + esc(x.nombre) + '</option>'; }).join('') + '</select></label>';
   h += '<label class="campo">Concierto relacionado (para ensayos)<select name="relacionado"><option value="">Ninguno</option>' + conciertos.map(function (x) { return '<option value="' + esc(x.id) + '"' + (x.id === e.relacionado ? ' selected' : '') + '>' + esc(x.nombre + (x.fecha ? ' · ' + x.fecha : '')) + '</option>'; }).join('') + '</select></label>';
   h += '<div class="full">' + f('serie', 'Serie o recorrido (opcional, para agrupar conciertos con el mismo elenco)', 'text', ' placeholder="Ej.: Caravana 2026"') + '</div>';
-  h += '<div>' + f('fecha', 'Fecha', 'date') + pcBox('fecha', e) + '</div>';
+  var viaje = !!(e.fechaFin && e.fechaFin !== e.fecha);
+  h += '<div>' + f('fecha', '<span data-lbl-fecha>' + (viaje ? 'Fecha de salida' : 'Fecha') + '</span>', 'date') + pcBox('fecha', e) + '</div>';
   h += '<div>' + f('fechaFin', 'Fecha de regreso (solo viajes de varios días)', 'date') + '</div>';
+  h += '<div id="campo-fc" class="full"' + (viaje ? '' : ' style="display:none"') + '>' + f('fechaConcierto', 'Fecha del concierto (el día de la función, entre la salida y el regreso)', 'date') + pcBox('fechaConcierto', e) + '</div>';
   h += '<div>' + f('horaLlegada', 'Hora de llegada', 'time') + pcBox('horaLlegada', e) + '</div>';
   h += '<div>' + f('lugarLlegada', 'Lugar de llegada', 'text', ' placeholder="Ej.: Sede Cantoalegre"') + pcBox('lugarLlegada', e) + '</div>';
   h += '<div>' + f('horaInicio', e.tipo === 'Ensayo' ? 'Hora de inicio' : 'Hora de la función', 'time') + pcBox('horaInicio', e) + '</div>';
@@ -276,8 +278,9 @@ function formEvento(e) {
 
 function leerForm() {
   var fm = $('#fev'), o = { id: V.ev.evento.id };
-  ['tipo', 'estado', 'nombre', 'formato', 'relacionado', 'serie', 'fecha', 'fechaFin', 'horaLlegada', 'lugarLlegada', 'horaInicio', 'horasFuncion', 'horaRecogida', 'lugarRecogida', 'lugar', 'horaFin', 'direccion', 'maps', 'vestuario', 'info', 'estadoInfo']
+  ['tipo', 'estado', 'nombre', 'formato', 'relacionado', 'serie', 'fecha', 'fechaFin', 'fechaConcierto', 'horaLlegada', 'lugarLlegada', 'horaInicio', 'horasFuncion', 'horaRecogida', 'lugarRecogida', 'lugar', 'horaFin', 'direccion', 'maps', 'vestuario', 'info', 'estadoInfo']
     .forEach(function (k) { o[k] = fm.elements[k].value.trim(); });
+  if (!(o.fechaFin && o.fechaFin !== o.fecha)) o.fechaConcierto = '';
   o.queLlevar = fm.elements.queLlevar.value.split('\n').map(function (s) { return s.trim(); }).filter(String).join('; ');
   o.porConfirmar = Array.prototype.filter.call(fm.querySelectorAll('input[name=pc]'), function (x) { return x.checked; }).map(function (x) { return x.value; });
   return o;
@@ -616,6 +619,7 @@ document.addEventListener('click', function (ev) {
 
 document.addEventListener('change', function (ev) {
   var t = ev.target;
+  if (t.form && t.form.id === 'fev' && (t.name === 'fecha' || t.name === 'fechaFin')) { toggleViaje(); return; }
   if (t.matches('#lista-sel input[type=checkbox]')) {
     if (t.checked) V.sel[t.dataset.kid] = true; else delete V.sel[t.dataset.kid];
     t.closest('.sel').classList.toggle('on', t.checked); barraElenco(); return;
@@ -634,8 +638,16 @@ document.addEventListener('change', function (ev) {
   }
 });
 
+function toggleViaje() {
+  var fm = $('#fev'); if (!fm) return;
+  var a = fm.elements.fecha.value, b = fm.elements.fechaFin.value, v = !!(b && b !== a);
+  var c = $('#campo-fc'); if (c) c.style.display = v ? '' : 'none';
+  var l = fm.querySelector('[data-lbl-fecha]'); if (l) l.textContent = v ? 'Fecha de salida' : 'Fecha';
+}
+
 document.addEventListener('input', function (ev) {
   var t = ev.target;
+  if (t.form && t.form.id === 'fev' && (t.name === 'fecha' || t.name === 'fechaFin')) toggleViaje();
   if (t.id === 'q') { V.q = t.value; clearTimeout(t._h); t._h = setTimeout(function () { render(); var q = $('#q'); q.focus(); q.setSelectionRange(q.value.length, q.value.length); }, 180); }
   if (t.id === 'qN') { V.qN = t.value; clearTimeout(t._h); t._h = setTimeout(function () { render(); var q = $('#qN'); q.focus(); q.setSelectionRange(q.value.length, q.value.length); }, 180); }
 });
