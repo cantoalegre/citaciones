@@ -38,6 +38,7 @@
   .btn { min-height: 44px; border-radius: 12px; border: 2px solid var(--azul); background: #fff; color: var(--azul-osc); font-weight: 700; padding: 0 16px; cursor: pointer; }
   .btn.pri { background: var(--azul); color: #fff; } .btn.peq { min-height: 38px; padding: 0 12px; font-size: 14px; }
   .btn.amarillo { background: var(--amarillo); border-color: var(--amarillo); color: var(--petroleo); }
+  .btn.peligro { border-color: var(--mal); color: var(--mal); } .btn.peligro.pri { background: var(--mal); color: #fff; }
   .btn.texto { border: 0; background: transparent; text-decoration: underline; padding: 0 6px; }
   .btn:disabled { opacity: .5; cursor: wait; }
   .chips { display: flex; gap: 6px; overflow-x: auto; padding-bottom: 4px; }
@@ -158,6 +159,22 @@ function infoPill(e) {
 }
 function respPill(r) { return r === 'Confirmó' ? '<span class="pill p-ok">Confirmó</span>' : (r === 'No puede' ? '<span class="pill p-no">No puede</span>' : '<span class="pill p-pend">Sin respuesta</span>'); }
 function modal(html) { $('#modal').innerHTML = '<div class="modal-bg" data-cerrar-fondo><div class="modal" role="dialog" aria-modal="true">' + html + '</div></div>'; }
+function preguntarBorrar() {
+  var e = V.ev.evento, cs = V.ev.convocatorias.filter(function (c) { return c.estado === 'Convocado'; });
+  var asis = V.ev.convocatorias.filter(function (c) { return c.asistencia && c.asistencia !== 'Sin registrar'; }).length;
+  var inv = cs.filter(function (c) { return c.invitacion; }).length;
+  var h = '<h2>¿Eliminar «' + esc(e.nombre || 'este evento') + '»?</h2>';
+  if (asis) {
+    h += '<p><b>No se puede eliminar:</b> ya tiene asistencia marcada para ' + asis + (asis === 1 ? ' niño' : ' niños') + ' y eso cuenta para el bono.</p>' +
+      '<p class="sub">Si no quieres que las familias lo vean, cámbialo a «No, borrador» y guarda.</p>' +
+      '<div class="fila" style="margin-top:14px"><button class="btn pri" data-act="cerrar">Entendido</button></div>';
+    modal(h); return;
+  }
+  h += '<p>Se borra el evento y su elenco (' + cs.length + (cs.length === 1 ? ' niño convocado' : ' niños convocados') + '). Esto no se puede deshacer.</p>';
+  if (inv) h += '<p class="sub">' + inv + ' familias ya recibieron la invitación. No se les envía ningún aviso; si hace falta, avísales por WhatsApp.</p>';
+  h += '<div class="fila" style="margin-top:14px"><button class="btn peligro pri" data-act="borrar-ev-ok">Sí, eliminar</button><button class="btn" data-act="cerrar">Cancelar</button></div>';
+  modal(h);
+}
 function cerrarModal() { $('#modal').innerHTML = ''; }
 
 function boot(then) {
@@ -270,7 +287,7 @@ function formEvento(e) {
   h += '<label class="campo full">Qué llevar (uno por línea)<textarea name="queLlevar">' + esc((e.queLlevar || '').split(/;\s*/).filter(String).join('\n')) + '</textarea></label>';
   h += '<label class="campo full">Información para las familias<textarea name="info">' + esc(e.info || '') + '</textarea></label>';
   h += '<label class="campo full">¿La información está confirmada?<select name="estadoInfo">' + ['Pendiente', 'Parcial', 'Confirmada'].map(function (x) { return '<option' + (x === e.estadoInfo ? ' selected' : '') + '>' + x + '</option>'; }).join('') + '</select></label>';
-  h += '</div><div class="fila" style="margin-top:14px"><button type="submit" class="btn pri" id="guardar-ev">Guardar</button>' + (e.id ? '<button type="button" class="btn" data-act="duplicar">Duplicar</button>' : '') + '</div>';
+  h += '</div><div class="fila" style="margin-top:14px"><button type="submit" class="btn pri" id="guardar-ev">Guardar</button>' + (e.id ? '<button type="button" class="btn" data-act="duplicar">Duplicar</button><button type="button" class="btn peligro" data-act="borrar-ev">Eliminar evento</button>' : '') + '</div>';
   if (e.queCambio) h += '<p class="sub">Último cambio registrado: ' + esc(e.queCambio) + '</p>';
   h += '</form>';
   return h;
@@ -589,6 +606,14 @@ document.addEventListener('click', function (ev) {
   if (act === 'cerrar') cerrarModal();
   if (act === 'nuevo-evento') abrirEvento('');
   if (act === 'duplicar') { b.disabled = true; call('adminDuplicateEvent', V.ev.evento.id).then(function (r) { toast('Copia creada en borrador, sin elenco.'); boot(function () { abrirEvento(r.id); }); }).catch(function (e) { b.disabled = false; fail(e); }); }
+  if (act === 'borrar-ev') preguntarBorrar();
+  if (act === 'borrar-ev-ok') {
+    b.disabled = true;
+    call('adminDeleteEvent', V.ev.evento.id).then(function (r) {
+      cerrarModal(); toast('Evento eliminado' + (r && r.convocatorias ? ' (' + r.convocatorias + ' convocatorias borradas)' : '') + (r && r.desvinculados && r.desvinculados.length ? '. ' + r.desvinculados.length + ' ensayo(s) quedaron sin concierto relacionado.' : '.'));
+      V.vista = 'eventos'; V.ev = null; boot();
+    }).catch(function (e) { b.disabled = false; fail(e); });
+  }
   if (act === 'revisar-elenco') revisarElenco();
   if (act === 'avisar-manual') preguntarAviso({ cambios: [{ etiqueta: 'información del evento' }], avisables: V.ev.convocatorias.filter(function (c) { return c.estado === 'Convocado' && c.invitacion; }).length });
   if (act === 'guardar-elenco') guardarElenco(b);
